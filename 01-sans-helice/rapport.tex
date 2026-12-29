@@ -1,0 +1,214 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage{lmodern}
+\usepackage[top=25mm,bottom=25mm,left=25mm,right=25mm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs,array}
+\usepackage{siunitx}
+\usepackage{hyperref}
+\usepackage{microtype}
+\usepackage[english]{babel}
+\usepackage{float}
+\setlength{\emergencystretch}{2em}
+\usepackage[dvipsnames]{xcolor}
+
+% Table columns
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+
+% -------------------------------------------------------------
+% METADATA 
+% -------------------------------------------------------------
+\title{\textbf{LAB 3 REPORT}\\ 3D Drone Aerodynamic Analysis (OpenVSP)}
+\author{
+  Papa Moussa DIENE \and
+  Dame DIENG
+}
+\date{\today}
+% -------------------------------------------------------------
+
+\begin{document}
+
+\maketitle
+\vspace{-5mm}
+\begin{center}
+\textit{École Polytechnique de Thiès \textbullet\ DIC1 Aerospace \textbullet\ Low-Speed Aerodynamics}
+\end{center}
+\vspace{10mm}
+
+% =============================================================
+\section{Geometry Verification}
+% =============================================================
+
+The aerodynamic analysis is performed on the fully assembled FEEW drone geometry, featuring the main wing, twin-boom tail configuration, and the central fuselage pod.
+
+\begin{figure}[H]
+    \centering \includegraphics[width=1\textwidth,height=8cm,keepaspectratio]{figures/feew-iso.png}
+    \caption{Perspective view of the complete FEEW drone geometry.}
+\end{figure}
+
+\begin{itemize}
+    \item \textbf{Total Wetted Area ($S_{wet}$):} \SI{4.868}{\metre\squared}
+    \item \textbf{Main Wing Area ($S_{W}$):} \SI{0.836}{\metre\squared} 
+    \item \textbf{HTP Area ($S_{HTP}$):} \SI{0.184}{\metre\squared}
+\end{itemize}
+
+% =============================================================
+\section{VLM Polars \& Stability (With HTP)}
+% =============================================================
+
+The aerodynamic derivatives were extracted using VSPAERO's Vortex Lattice Method (VLM) at a Mach number of $0.097$ and standard atmospheric conditions.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=1\textwidth]{figures/cl-alpha-htp.png}
+
+    \includegraphics[width=1\textwidth]{figures/cm-alpha-htp.png}
+    \caption{Lift curve $C_L(\alpha)$ (top) and Pitching moment curve $C_m(\alpha)$ (bottom).}
+\end{figure}
+
+\subsection*{Extracted Aerodynamic Derivatives}
+\begin{itemize}
+    \item \textbf{Lift Curve Slope ($C_{L\alpha}$):} $0.1$ \si{\per\degree} and the \textbf{Zero lift angle ($\alpha_0$):} $-1.8$ \si{\degree}
+    \item \textbf{Pitching Moment Slope ($C_{m\alpha}$):} $+0.016$ \si{\per\degree}
+    \item \textbf{Oswald Efficiency Factor ($e$):} $0.83$ (in linear range)
+\end{itemize}
+
+Based on the graph and the previous calculations, the pitching moment slope
+$C_{m\alpha}$ is positive, indicating that the aircraft is longitudinally
+\textbf{statically unstable}.
+
+A positive value of $C_{m\alpha}$ means that an increase in the angle of
+attack generates a nose-up pitching moment, amplifying the disturbance
+instead of restoring the aircraft to its equilibrium. Therefore, the drone
+requires an appropriate stabilization system or control law to maintain
+stable flight.
+  
+
+\subsection*{Static Margin Calculation}
+The Static Margin (SM) determines the longitudinal pitch stability of the aircraft and is defined as the negative ratio of the pitching moment slope to the lift curve slope:
+\[
+  SM = - \frac{C_{m\alpha}}{C_{L\alpha}} = - \frac{0.016}{0.1} = -0.16 \Rightarrow \textbf{-16 \%}
+\]
+\textbf{Conclusion:} The obtained Static Margin of $SM=-16\%$ indicates that the drone is \textbf{statically unstable in pitch}. The CG is located behind the Neutral Point, resulting in a destabilizing pitching moment. To achieve longitudinal stability, the CG position must be shifted forward to obtain a positive static margin.
+% =============================================================
+\section{3D Flow Visualization}
+% =============================================================
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\textwidth]{figures/alpha-2-iso.png}
+    \includegraphics[width=1\textwidth]{figures/alpha-8-iso.png}
+    \caption{Surface pressure coefficient ($\Delta C_p$) distribution at cruise $\alpha = 2^\circ$ (top) and high-lift $\alpha = 8^\circ$ (bottom).}
+\end{figure}
+
+% =============================================================
+\section{Parasite Drag Build-up}
+% =============================================================
+
+\textit{Note: The $C_{D,0}$ values below have been re-normalized using a standard wing planform reference area of $S_{ref} = 1.70 \si{\metre\squared}$, utilizing the Equivalent Flat Plate Area ($f$) extracted directly from the OpenVSP Parasite Drag tool.}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{L{3.5cm} C{2.5cm} C{2.5cm} C{2.5cm}}
+\toprule
+\textbf{Component} & $S_{wet}$ (\si{\metre\squared}) & $f_{\text{form}}$ (\si{\metre\squared}) & $C_{D,0}$ contribution \\
+\midrule
+Pod            & 0.36 & 0.0016 & 0.00002 \\
+Main Wing      & 3.40 & 0.0202 & 0.0002 \\
+Boom\_L + R    & 0.11 & 0.0004 & 0 \\
+HTP            & 0.75 & 0.0046 & 0.00005 \\
+VTP $\times$2  & 0.28 & 0.0016 & 0.00002 \\
+\midrule
+\textbf{Total} & \textbf{4.90} & \textbf{0.0284} & \textbf{0.00029} \\
+\bottomrule
+\end{tabular}
+\caption{Parasite drag breakdown at cruise conditions.}
+\end{table}
+
+% =============================================================
+\section{Total Drag Polar Assembly}
+% =============================================================
+
+The total drag is calculated by combining the VLM-derived induced drag ($C_{D,i}$) extracted from the sweep and the fixed parasite drag ($C_{D,0} = 0.00029$).
+
+\begin{table}[h]
+\centering
+\begin{tabular}{C{2cm} C{3cm} C{3cm} C{3cm}}
+\toprule
+$C_L$ & $C_{D,i} = \frac{C_L^2}{\pi \cdot AR \cdot e}$ & $C_{D,0}$ & $C_D = C_{D,0} + C_{D,i}$ \\
+\midrule
+0.0   & 0.0000   & 0.00029 & 0.00029 \\
+0.1   & 0.000426 & 0.00029 & 0.000716 \\
+0.296 & 0.00373  & 0.00029 & 0.00402 \\
+0.5   & 0.01     & 0.00029 & 0.01029 \\
+0.7   & 0.021    & 0.00029 & 0.02129 \\
+\bottomrule
+\end{tabular}
+\caption{Total drag polar estimation.}
+\end{table}
+
+% % =============================================================
+\section{Aerodynamic Analysis \& Critical Review}
+% =============================================================
+
+\subsection*{Q1 (Tail Contribution)}
+Compare the lift curve slopes $C_{L\alpha}$ and pitching moment slopes $C_{m\alpha}$ obtained with and without the HTP. By how much does the horizontal tail increase the overall lift slope? How does it affect the static margin (stability)?
+
+\textbf{Answer:}
+\begin{itemize}
+    \item $C_{L\alpha}$ (without HTP) = $0.1$ \si{\per\degree}.
+    \item $C_{m\alpha}$ (without HTP) = $+0.044$ \si{\per\degree}.
+\end{itemize}
+
+\textbf{Detailed Analysis:} 
+The addition of the Horizontal Tail Plane (HTP) significantly alters the longitudinal dynamics of the aircraft. Without the HTP, the pitching moment slope is strongly positive ($+0.044$ \si{\per\de   gree}), meaning the aircraft is highly statically unstable (yielding a Static Margin of roughly $-44\%$). 
+
+By adding the HTP, this slope is reduced to $+0.016$ \si{\per\degree}. The HTP acts as a lever arm behind the center of gravity, providing a massive stabilizing (nose-down) restorative moment. While the drone remains slightly unstable with a Static Margin of $-16\%$, the HTP successfully shifts the aerodynamic center considerably rearward. 
+
+Interestingly, the overall lift curve slope $C_{L\alpha}$ remains virtually identical at $0.1$ \si{\per\degree} both with and without the HTP. This indicates that the main wing overwhelmingly dominates the lift generation, and the HTP's primary aerodynamic function is moment-based stabilization rather than enhancing the global lift slope.
+
+
+\subsection*{Q2 (Oswald Efficiency)}
+    
+How does your VLM-extracted e compare with the DRD
+01 assumption (e = 0.83)? Explain how the HTP and VTP alter the span efficiency.
+Furthermore, since the bulky fuselage (Pod) was excluded from the VLM analysis, discuss
+whether your calculated e is optimistic or pessimistic regarding aerodynamic interference 
+
+\textbf{Answer:} 
+\begin{itemize}
+    \item \textbf{Comparison to DRD-01:} Based on the VLM calculations, in the linear cruise range, the Oswald efficiency factor aligns closely with the theoretical DRD-01 assumption of $e \approx 0.83$.
+    \item \textbf{Tail Effects on Span Efficiency:} The HTP and twin VTPs alter the span efficiency by acting as non-planar lifting surfaces. The twin-boom VTPs effectively act as endplates for the horizontal tail, restraining spanwise flow and reducing the induced drag of the tail section, which slightly improves the global aerodynamic efficiency of the system compared to a single-tail design.
+    \item \textbf{Optimism of VLM:} The calculated $e$ is highly \textbf{optimistic}. VLM is an inviscid method. By excluding the bulky fuselage (Pod), the simulation completely ignores critical real-world aerodynamic penalties: junction and interference drag at the wing-root, early boundary layer separation caused by the pod's bluff body, and the disruption of the ideal elliptical lift distribution over the center wing section. In a physical flight, the true $e$ will be noticeably lower.
+\end{itemize}
+
+
+\textbf{Important:} Note that the provided values for $S_{\mathrm{ref}}$, $b_{\mathrm{ref}}$, and $C_{\mathrm{ref}}$ were not used, as using them yields $e > 1$. Therefore, the option \textbf{From Model} must be enabled.
+
+\subsection*{Q3 (Drag Breakdown)}
+Looking at your parasite drag table, which component contributes the most to $C_{D,0}$? Is this physically expected? By what percentage would reducing the fuselage pod diameter by 20\% reduce the total $C_{D,0}$?
+
+\textbf{Answer:}
+\begin{itemize}
+    \item \textbf{Main Contributor:} The \textbf{Main Wing} contributes the most to the parasite drag ($C_{D,0}$ contribution = $0.0002$, which represents $\approx 69\%$ of the total $0.00029$).
+    \item \textbf{Physical Justification:} This is completely expected physically. Parasite drag (specifically skin friction) is directly proportional to the wetted area ($S_{wet}$). The main wing possesses by far the largest wetted area ($3.40$ \si{\metre\squared} out of the total $4.90$ \si{\metre\squared}), dictating the majority of the friction budget.
+    \item \textbf{Pod Reduction Impact:} The Pod contributes $0.00002$ to the total $C_{D,0}$ (roughly $6.9\%$). Since the wetted area of a pod roughly scales linearly with its diameter (for a constant length), reducing the Pod diameter by $20\%$ decreases its specific drag contribution by approximately $20\%$. Consequently, the \textit{total} overall $C_{D,0}$ would be reduced by only $20\% \times 6.9\% \approx \textbf{1.38\%}$. This proves that structurally shrinking the pod yields diminishing aerodynamic returns compared to optimizing the wing.
+\end{itemize}
+
+
+\subsection*{Q4 (Design Margin)}
+At cruise ($C_{L,cr} = 0.296$), is your total $C_D$ closer to the conservative ($C_D \approx 0.030$) or refined ($C_D \approx 0.023$) DRD-01 estimate? What does this imply for the endurance budget of the FEEW drone?
+
+\textbf{Answer:} 
+\begin{itemize}
+    \item \textbf{Comparison:} At cruise ($C_{L} = 0.296$), the assembled VLM total drag is $C_D = 0.00402$. This value is an order of magnitude lower than both the refined ($0.023$) and conservative ($0.030$) DRD-01 estimates. It is closer to neither; it is a massive underestimation.
+    \item \textbf{Implications for Endurance:} Using $C_D = 0.004$ would result in a severely distorted, \textbf{dangerously optimistic endurance budget}. The drone would physically require much more thrust (and thus battery power) to overcome the real-world drag than what the VLM model predicts.
+    \item \textbf{Engineering Conclusion:} This discrepancy highlights the inherent limitations of standard VLM and OpenVSP Parasite Drag tools for complex configurations. They systematically neglect viscous pressure drag (form drag), flow separation, and interference drag between the wing, booms, and pod. For accurate mission planning and endurance budgeting, engineers must discard the uncorrected VLM drag polar and rely instead on the DRD-01 refined estimate ($0.023$) or conduct high-fidelity CFD/wind-tunnel testing to guarantee a safe flight envelope.
+\end{itemize}
+
+
+\end{document}
